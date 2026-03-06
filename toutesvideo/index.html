@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prénom Nom — Danse & Sculpture</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --white: #ffffff;
+  --ink: #111111;
+  --accent: #c8b8a2;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+html.locked { overflow: hidden; }
+html.unlocked { overflow: auto; }
+
+body {
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 200;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* CURSOR */
+.cursor {
+  width: 7px; height: 7px;
+  background: var(--ink);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.12s ease, background 0.2s;
+}
+.cursor.hover {
+  transform: translate(-50%, -50%) scale(4.5);
+  background: rgba(17,17,17,0.1);
+}
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 200;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2rem 3rem;
+}
+.nav-name {
+  font-family: var(--serif);
+  font-size: 1rem; font-weight: 300;
+  letter-spacing: 0.06em;
+  text-decoration: none; color: var(--ink);
+  opacity: 0; transition: opacity 0.6s;
+}
+.nav-name.show { opacity: 1; }
+
+.nav-links {
+  display: flex; gap: 2.2rem; list-style: none;
+  opacity: 0; transition: opacity 0.6s;
+}
+.nav-links.show { opacity: 1; }
+.nav-links a {
+  font-size: 0.6rem; letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none; color: var(--ink);
+  opacity: 0.45; transition: opacity 0.2s;
+}
+.nav-links a:hover { opacity: 1; }
+
+.lang-btn {
+  font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase;
+  cursor: pointer; opacity: 0; transition: opacity 0.6s;
+  border: none; background: none;
+  font-family: var(--sans); font-weight: 200; color: var(--ink);
+}
+.lang-btn.show { opacity: 0.45; }
+.lang-btn:hover { opacity: 1 !important; }
+
+/* HERO */
+#hero {
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+
+#hero-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.vignette {
+  position: absolute;
+  opacity: 0;
+  overflow: hidden;
+  cursor: pointer;
+  transition: none;
+}
+.vignette.on { opacity: 1; }
+.vignette video {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.vignette .ph {
+  width: 100%; height: 100%;
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, #e8e4de 0%, #d0c9c0 100%);
+}
+
+#dot {
+  position: absolute;
+  bottom: 2.8rem; left: 50%;
+  transform: translateX(-50%);
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: rgba(17,17,17,0.2);
+  animation: breathe 3s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,100% { opacity: 0.15; transform: translateX(-50%) scale(1); }
+  50%      { opacity: 0.55; transform: translateX(-50%) scale(2); }
+}
+
+/* LIGHTBOX */
+.lightbox {
+  position: fixed; inset: 0;
+  background: rgba(255,255,255,0.97);
+  z-index: 500;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.lightbox.open { opacity: 1; pointer-events: all; }
+.lb-inner {
+  width: min(88vw, 1060px);
+  transform: translateY(18px);
+  transition: transform 0.4s ease;
+}
+.lightbox.open .lb-inner { transform: translateY(0); }
+.lb-inner video {
+  width: 100%; aspect-ratio: 16/9;
+  background: #000; display: block;
+}
+.lb-meta {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 1rem 0 0;
+}
+.lb-title {
+  font-family: var(--serif);
+  font-size: 1.2rem; font-weight: 300; font-style: italic;
+}
+.lb-desc { font-size: 0.58rem; letter-spacing: 0.15em; opacity: 0.38; margin-top: 0.2rem; }
+.lb-close {
+  background: none; border: none; cursor: pointer;
+  font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase;
+  opacity: 0.35; transition: opacity 0.2s;
+  font-family: var(--sans); font-weight: 200; color: var(--ink);
+}
+.lb-close:hover { opacity: 1; }
+
+/* SECTIONS */
+section:not(#hero) {
+  padding: 8rem 3rem 5rem;
+  min-height: 100vh;
+}
+.s-label {
+  font-size: 0.56rem; letter-spacing: 0.32em; text-transform: uppercase;
+  opacity: 0.32; margin-bottom: 5rem;
+  display: flex; align-items: center; gap: 1.5rem;
+}
+.s-label::after {
+  content: ''; width: 36px; height: 1px;
+  background: var(--ink); opacity: 0.25;
+}
+
+/* MOODBOARD */
+.moodboard {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-rows: 80px;
+  gap: 10px;
+}
+.card {
+  position: relative; overflow: hidden;
+  background: #f0ece7; cursor: pointer; border-radius: 1px;
+}
+.card:nth-child(1)  { grid-column:1/5;   grid-row:1/5; }
+.card:nth-child(2)  { grid-column:5/8;   grid-row:2/6; }
+.card:nth-child(3)  { grid-column:8/13;  grid-row:1/4; }
+.card:nth-child(4)  { grid-column:1/3;   grid-row:5/9; }
+.card:nth-child(5)  { grid-column:3/7;   grid-row:6/10; }
+.card:nth-child(6)  { grid-column:7/10;  grid-row:4/8; }
+.card:nth-child(7)  { grid-column:10/13; grid-row:4/9; }
+.card:nth-child(8)  { grid-column:2/5;   grid-row:9/13; }
+.card:nth-child(9)  { grid-column:5/9;   grid-row:10/14; }
+.card:nth-child(10) { grid-column:9/13;  grid-row:9/13; }
+.card .bg {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, #e8e4de 0%, #d4cec6 100%);
+  transition: transform 0.6s ease;
+}
+.card:hover .bg { transform: scale(1.04); }
+.card .play {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 0.5rem;
+  transition: opacity 0.3s;
+}
+.play-ring {
+  width: 26px; height: 26px;
+  border: 1px solid rgba(17,17,17,0.28);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.2s, transform 0.3s;
+}
+.play-ring::after {
+  content: '';
+  border-left: 7px solid rgba(17,17,17,0.45);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  margin-left: 2px;
+}
+.card:hover .play-ring { border-color: var(--ink); transform: scale(1.1); }
+.card-year {
+  font-size: 0.48rem; letter-spacing: 0.2em;
+  text-transform: uppercase; opacity: 0.38;
+}
+.card video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; opacity: 0;
+  transition: opacity 0.4s;
+}
+.card.playing video { opacity: 1; }
+.card.playing .play { opacity: 0; pointer-events: none; }
+
+/* CRITIQUES */
+.critique-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 3rem;
+}
+.critique-item { border-top: 1px solid rgba(17,17,17,0.09); padding-top: 1.5rem; }
+.critique-quote {
+  font-family: var(--serif); font-size: 1rem;
+  font-style: italic; line-height: 1.65;
+  font-weight: 300; margin-bottom: 0.9rem;
+}
+.critique-source {
+  font-size: 0.56rem; letter-spacing: 0.18em;
+  text-transform: uppercase; opacity: 0.36;
+}
+
+/* ENSEIGNEMENT */
+.ens-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; }
+.ens-intro {
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 2.5vw, 2.2rem);
+  line-height: 1.45; font-weight: 300;
+}
+.ens-intro em { font-style: italic; color: var(--accent); }
+.ens-items { display: flex; flex-direction: column; gap: 1.8rem; justify-content: center; }
+.ens-item { border-left: 1px solid rgba(17,17,17,0.1); padding-left: 1.4rem; }
+.ens-label { font-size: 0.54rem; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.32; margin-bottom: 0.35rem; }
+.ens-title { font-family: var(--serif); font-size: 0.95rem; font-weight: 300; }
+
+/* CONTACT */
+#contact {
+  display: flex; flex-direction: column; justify-content: center;
+  border-top: 1px solid rgba(17,17,17,0.06);
+}
+.contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; margin-top: 3rem; }
+.contact-intro {
+  font-family: var(--serif);
+  font-size: clamp(1.6rem, 3vw, 2.8rem);
+  font-weight: 300; line-height: 1.25;
+}
+.contact-intro em { font-style: italic; color: var(--accent); }
+.contact-links { display: flex; flex-direction: column; gap: 1.4rem; justify-content: center; }
+.contact-link {
+  display: flex; align-items: center; gap: 1rem;
+  text-decoration: none; color: var(--ink);
+  font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+  opacity: 0.4; transition: opacity 0.2s;
+}
+.contact-link:hover { opacity: 1; }
+.contact-link .ln { width: 22px; height: 1px; background: currentColor; }
+
+/* FOOTER */
+footer {
+  padding: 1.8rem 3rem;
+  display: flex; justify-content: space-between; align-items: center;
+  border-top: 1px solid rgba(17,17,17,0.05);
+  font-size: 0.52rem; letter-spacing: 0.18em; text-transform: uppercase;
+  opacity: 0.28;
+}
+
+/* FADE IN */
+.fi { opacity: 0; transform: translateY(14px); transition: opacity 0.75s ease, transform 0.75s ease; }
+.fi.in { opacity: 1; transform: translateY(0); }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  nav { padding: 1.5rem; }
+  .nav-links { display: none; }
+  section:not(#hero) { padding: 5rem 1.5rem 3rem; }
+  .moodboard { grid-template-columns: repeat(6,1fr); grid-auto-rows: 70px; }
+  .card:nth-child(1) { grid-column:1/4; grid-row:1/4; }
+  .card:nth-child(2) { grid-column:4/7; grid-row:1/4; }
+  .card:nth-child(3) { grid-column:1/3; grid-row:4/7; }
+  .card:nth-child(4) { grid-column:3/6; grid-row:4/6; }
+  .card:nth-child(5) { grid-column:6/7; grid-row:4/7; }
+  .card:nth-child(6) { grid-column:1/4; grid-row:7/10; }
+  .card:nth-child(7) { grid-column:4/7; grid-row:7/10; }
+  .card:nth-child(8),.card:nth-child(9),.card:nth-child(10) { display:none; }
+  .contact-grid,.ens-grid { grid-template-columns: 1fr; gap: 2rem; }
+  footer { padding: 1.5rem; }
+}
+</style>
+<script src="https://player.vimeo.com/api/player.js"></script>
+</script>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lb">
+  <div class="lb-inner">
+    <div id="lb-media"></div>
+    <div class="lb-meta">
+      <div>
+        <div class="lb-title" id="lb-title">—</div>
+        <div class="lb-desc"  id="lb-desc"></div>
+      </div>
+      <button class="lb-close" id="lb-close">
+        <span data-fr="Fermer" data-en="Close">Fermer</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-name" href="#hero" id="nav-name">Prénom Nom</a>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="#performances" data-fr="Performances"  data-en="Performances">Performances</a></li>
+    <li><a href="#sculptures"   data-fr="Sculptures"    data-en="Sculptures">Sculptures</a></li>
+    <li><a href="#critiques"    data-fr="Critiques"     data-en="Reviews">Critiques</a></li>
+    <li><a href="#enseignement" data-fr="Enseignement"  data-en="Teaching">Enseignement</a></li>
+    <li><a href="#podcast"      data-fr="Podcast"       data-en="Podcast">Podcast</a></li>
+    <li><a href="#contact"      data-fr="Contact"       data-en="Contact">Contact</a></li>
+  </ul>
+  <button class="lang-btn" id="lang-btn">EN</button>
+</nav>
+
+<!-- HERO — fond blanc, vidéos intermittentes -->
+<section id="hero">
+  <div id="hero-canvas"></div>
+  <div id="dot"></div>
+</section>
+
+<!-- PERFORMANCES -->
+<section id="performances">
+  <div class="s-label fi"><span data-fr="Performances" data-en="Performances">Performances</span></div>
+  <div class="moodboard">
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2024" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2024</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2023" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2023</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2023" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2023</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2022" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2022</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2022" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2022</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2021" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2021</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2021" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2021</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2020" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2020</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2020" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2020</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de la performance" data-desc="Performance — 2019" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2019</span></div><video loop muted playsinline></video></div>
+  </div>
+</section>
+
+<!-- SCULPTURES -->
+<section id="sculptures">
+  <div class="s-label fi"><span data-fr="Sculptures & Installations" data-en="Sculptures & Installations">Sculptures & Installations</span></div>
+  <div class="moodboard">
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Sculpture métal — 2024" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">Métal</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Installation — 2024" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">Install.</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Sculpture — 2023" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2023</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Installation — 2023" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2023</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Sculpture métal — 2022" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2022</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Métal — 2022" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2022</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Installation — 2021" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2021</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Sculpture — 2021" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2021</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Installation — 2020" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2020</span></div><video loop muted playsinline></video></div>
+    <div class="card fi" data-title="Titre de l'œuvre" data-desc="Métal — 2020" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">2020</span></div><video loop muted playsinline></video></div>
+  </div>
+</section>
+
+<!-- CRITIQUES -->
+<section id="critiques" style="min-height:auto;">
+  <div class="s-label fi"><span data-fr="Critiques & Presse" data-en="Reviews & Press">Critiques & Presse</span></div>
+  <div class="critique-grid">
+    <div class="critique-item fi"><p class="critique-quote">« Citation ou extrait de presse à remplacer. »</p><p class="critique-source">Le Monde — 2024</p></div>
+    <div class="critique-item fi"><p class="critique-quote">« Citation ou extrait de presse à remplacer. »</p><p class="critique-source">Libération — 2023</p></div>
+    <div class="critique-item fi"><p class="critique-quote">« Citation ou extrait de presse à remplacer. »</p><p class="critique-source">Les Inrocks — 2023</p></div>
+  </div>
+</section>
+
+<!-- ENSEIGNEMENT -->
+<section id="enseignement" style="min-height:auto;">
+  <div class="s-label fi"><span data-fr="Enseignement" data-en="Teaching">Enseignement</span></div>
+  <div class="ens-grid fi">
+    <p class="ens-intro" data-fr="Ateliers, masterclasses<br>et <em>résidences</em>" data-en="Workshops, masterclasses<br>and <em>residencies</em>">Ateliers, masterclasses<br>et <em>résidences</em></p>
+    <div class="ens-items">
+      <div class="ens-item"><p class="ens-label">École / Institution</p><p class="ens-title">Nom du cours ou atelier</p></div>
+      <div class="ens-item"><p class="ens-label">École / Institution</p><p class="ens-title">Nom du cours ou atelier</p></div>
+      <div class="ens-item"><p class="ens-label">École / Institution</p><p class="ens-title">Nom du cours ou atelier</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PODCAST -->
+<section id="podcast" style="min-height:auto;">
+  <div class="s-label fi"><span data-fr="Podcast" data-en="Podcast">Podcast</span></div>
+  <div class="moodboard fi" style="grid-auto-rows:90px;">
+    <div class="card" style="grid-column:1/5;grid-row:1/4;" data-title="Épisode 01" data-desc="Podcast — 2024" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">Ep. 01</span></div><video loop muted playsinline></video></div>
+    <div class="card" style="grid-column:5/9;grid-row:1/3;"  data-title="Épisode 02" data-desc="Podcast — 2024" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">Ep. 02</span></div><video loop muted playsinline></video></div>
+    <div class="card" style="grid-column:9/13;grid-row:1/4;" data-title="Épisode 03" data-desc="Podcast — 2023" data-src=""><div class="bg"></div><div class="play"><div class="play-ring"></div><span class="card-year">Ep. 03</span></div><video loop muted playsinline></video></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="s-label fi"><span data-fr="Contact" data-en="Contact">Contact</span></div>
+  <div class="contact-grid fi">
+    <div class="contact-intro">
+      <span data-fr="Travaillons<br><em>ensemble</em>" data-en="Let's work<br><em>together</em>">Travaillons<br><em>ensemble</em></span>
+    </div>
+    <div class="contact-links">
+      <a class="contact-link" id="em-link" href="#"><span class="ln"></span><span id="em-txt"></span></a>
+      <a class="contact-link" href="https://instagram.com" target="_blank"><span class="ln"></span>Instagram</a>
+      <a class="contact-link" href="#"><span class="ln"></span><span data-fr="Dossier de presse" data-en="Press kit">Dossier de presse</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>© 2025 Prénom Nom</span>
+  <span data-fr="Danse · Sculpture · Installation" data-en="Dance · Sculpture · Installation">Danse · Sculpture · Installation</span>
+</footer>
+
+<script>
+// CURSOR
+const cur = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cur.style.left = e.clientX + 'px';
+  cur.style.top  = e.clientY + 'px';
+});
+document.querySelectorAll('a,button,.card,.vignette').forEach(el => {
+  el.addEventListener('mouseenter', () => cur.classList.add('hover'));
+  el.addEventListener('mouseleave', () => cur.classList.remove('hover'));
+});
+
+// ── HERO GRID ──
+// Proportions vidéo classiques : 16:9 paysage, 9:16 portrait
+// Paysage : 256 × 144 px  (16:9)
+// Portrait : 144 × 256 px (9:16)
+// Grille : step_x=270, step_y=158 — les deux formats restent dans leur cellule réservée
+
+const L_W = 240, L_H = 168;   // landscape
+const P_W = 168, P_H = 240;   // portrait
+const GAP_X = 14, GAP_Y = 14;
+const STEP_X = L_W + GAP_X;   // 254 — col step
+const STEP_Y = L_H + GAP_Y;   // 182 — row step  (portrait needs 2 rows = 364px > 240 ✓)
+const MARGIN = 80;
+
+function gridDims() {
+  const cols = Math.max(2, Math.floor((window.innerWidth  - MARGIN*2 + GAP_X) / STEP_X));
+  const rows = Math.max(3, Math.floor((window.innerHeight - MARGIN*2 + GAP_Y) / STEP_Y));
+  const offX = Math.round((window.innerWidth  - (cols * STEP_X - GAP_X)) / 2);
+  const offY = Math.round((window.innerHeight - (rows * STEP_Y - GAP_Y)) / 2);
+  return { cols, rows, offX, offY };
+}
+
+function cellPx(c, r) {
+  const { offX, offY } = gridDims();
+  return { x: offX + c * STEP_X, y: offY + r * STEP_Y };
+}
+
+let soundOn = false; // alternates with each spawn
+let userInteracted = false;
+// Après le premier clic, on peut activer le son
+document.addEventListener('click', () => {
+  userInteracted = true;
+  // Activer le son sur tous les players actifs
+  active.forEach(e => {
+    if (e.soundOn && e.el._vimeoPlayer) {
+      e.el._vimeoPlayer.setVolume(1).catch(()=>{});
+      e.el._vimeoPlayer.setMuted(false).catch(()=>{});
+    }
+  });
+}, { once: true });
+const heroSrcs = [
+  { id: '1170623864', hash: '' },
+  { id: '1170628573', hash: '' },
+  { id: '1064239287', hash: '' },
+  { id: '1170954482', hash: '' },
+  { id: '1170952781', hash: '' },
+  { id: '1170956333', hash: '' },
+  { id: '1170957131', hash: '' },
+  { id: '1170958123', hash: '' },
+];
+const canvas = document.getElementById('hero-canvas');
+const occupied = new Set();
+const active = [];
+
+function key(c, r) { return `${c},${r}`; }
+function cellFree(c, r) {
+  const { cols, rows } = gridDims();
+  return c >= 0 && r >= 0 && c < cols && r < rows && !occupied.has(key(c, r));
+}
+// Paysage = 1 col × 1 row
+function landscapeFree(c, r) { return cellFree(c, r); }
+// Portrait = 1 col × 2 rows
+function portraitFree(c, r)  { return cellFree(c, r) && cellFree(c, r+1); }
+
+function occupy(cells)  { cells.forEach(k => occupied.add(k)); }
+function release(cells) { cells.forEach(k => occupied.delete(k)); }
+
+function shuffled(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function randomWarm() {
+  return { angle: 110+Math.random()*60, h: 28+Math.random()*10, l: 72+Math.random()*9 };
+}
+
+function makeEl(srcStr, warm, vertical) {
+  const el = document.createElement('div');
+  el.className = 'vignette';
+  el.style.width  = (vertical ? P_W : L_W) + 'px';
+  el.style.height = (vertical ? P_H : L_H) + 'px';
+  el.style.overflow = 'hidden';
+
+  // Placeholder toujours visible en fond
+  const ph = document.createElement('div');
+  ph.className = 'ph';
+  ph.style.cssText = 'position:absolute;inset:0;';
+  ph.style.background = `linear-gradient(${warm.angle}deg,hsl(${warm.h},12%,${warm.l}%) 0%,hsl(${warm.h-4},9%,${warm.l-11}%) 100%)`;
+  el.appendChild(ph);
+
+  if (srcStr) {
+    const vimeoId   = srcStr.id;
+    const hashParam = srcStr.hash ? `&h=${srcStr.hash}` : '';
+    soundOn = !soundOn;
+    const iframe = document.createElement('iframe');
+    // Toujours muet au départ (autoplay exige muted=1)
+    // Le son est activé via l'API après interaction utilisateur
+    iframe.src = `https://player.vimeo.com/video/${vimeoId}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1${hashParam}`;
+    const scaleW = vertical ? '400%' : '200%';
+    const scaleH = vertical ? '200%' : '400%';
+    iframe.style.cssText = `position:absolute;top:50%;left:50%;width:${scaleW};height:${scaleH};transform:translate(-50%,-50%);border:none;pointer-events:none;opacity:0;`;
+    iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+    iframe.setAttribute('frameborder','0');
+    el.appendChild(iframe);
+    // API Vimeo : afficher quand la vidéo joue, activer le son si c'est le tour
+    const player = new Vimeo.Player(iframe);
+    const thisSoundOn = soundOn;
+    player.on('timeupdate', function handler() {
+      iframe.style.opacity = '1';
+      if (thisSoundOn && userInteracted) {
+        player.setVolume(1).catch(()=>{});
+        player.setMuted(false).catch(()=>{});
+      }
+      player.off('timeupdate', handler);
+    });
+    el._vimeoPlayer = player;
+  }
+  canvas.appendChild(el);
+  el.addEventListener('click', () => {
+    enterSite();
+    if (srcStr) {
+      const hashParam = srcStr.hash ? `&h=${srcStr.hash}` : '';
+      setTimeout(() => openLB(`https://player.vimeo.com/video/${srcStr.id}?autoplay=1${hashParam}`, '', ''), 100);
+    }
+  });
+  return el;
+}
+
+function scheduleRemoval(entries, ttl) {
+  setTimeout(() => {
+    entries.forEach(e => e.el.classList.remove('on'));
+    setTimeout(() => {
+      entries.forEach(e => {
+        release(e.cells);
+        e.el.remove();
+        const i = active.indexOf(e);
+        if (i > -1) active.splice(i, 1);
+      });
+    }, 2400);
+  }, ttl);
+}
+
+function spawnLandscape() {
+  const { cols, rows } = gridDims();
+  const candidates = [];
+  for (let c=0; c<cols; c++)
+    for (let r=0; r<rows; r++)
+      if (landscapeFree(c,r)) candidates.push([c,r]);
+  if (!candidates.length) return false;
+  const [c,r] = shuffled(candidates)[0];
+  const pos = cellPx(c,r);
+  const el = makeEl((()=>{ const s=heroSrcs.filter(Boolean); return s[Math.floor(Math.random()*s.length)]; })(), randomWarm(), false);
+  el.style.left = pos.x+'px'; el.style.top = pos.y+'px';
+  const cells = [key(c,r)];
+  occupy(cells);
+  const entry = { el, cells, vertical: false, soundOn: soundOn };
+  active.push(entry);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
+  scheduleRemoval([entry], 4000+Math.random()*3000);
+  return true;
+}
+
+function spawnPortrait() {
+  const { cols, rows } = gridDims();
+  const candidates = [];
+  for (let c=0; c<cols; c++)
+    for (let r=0; r<rows-1; r++)
+      if (portraitFree(c,r)) candidates.push([c,r]);
+  if (!candidates.length) return spawnLandscape();
+  const [c,r] = shuffled(candidates)[0];
+  const pos = cellPx(c,r);
+  const el = makeEl((()=>{ const s=heroSrcs.filter(Boolean); return s[Math.floor(Math.random()*s.length)]; })(), randomWarm(), true);
+  el.style.left = pos.x+'px'; el.style.top = pos.y+'px';
+  const cells = [key(c,r), key(c,r+1)];
+  occupy(cells);
+  const entry = { el, cells, vertical: true, soundOn: soundOn };
+  active.push(entry);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
+  scheduleRemoval([entry], 4000+Math.random()*3000);
+  return true;
+}
+
+function spawnDuo() {
+  const vertical = Math.random() < 0.25;
+  const { cols, rows } = gridDims();
+
+  if (!vertical) {
+    // 2 paysages adjacents (h ou v)
+    const dirs = shuffled([[1,0],[0,1]]);
+    const cells = [];
+    for (let c=0;c<cols;c++) for(let r=0;r<rows;r++) if(landscapeFree(c,r)) cells.push([c,r]);
+    for (const [c,r] of shuffled(cells)) {
+      for (const [dc,dr] of dirs) {
+        const c2=c+dc, r2=r+dr;
+        if (landscapeFree(c2,r2)) {
+          const mk = (cc,rr) => {
+            const pos = cellPx(cc,rr);
+            const el = makeEl((()=>{ const s=heroSrcs.filter(Boolean); return s[Math.floor(Math.random()*s.length)]; })(), randomWarm(), false);
+            el.style.left=pos.x+'px'; el.style.top=pos.y+'px';
+            const ks=[key(cc,rr)]; occupy(ks);
+            const entry={el,cells:ks,vertical:false}; active.push(entry);
+            return entry;
+          };
+          const e1=mk(c,r), e2=mk(c2,r2);
+          const delay=400+Math.random()*300;
+          requestAnimationFrame(()=>requestAnimationFrame(()=>e1.el.classList.add('on')));
+          setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>e2.el.classList.add('on'))),delay);
+          scheduleRemoval([e1,e2],4000+Math.random()*3000);
+          return;
+        }
+      }
+    }
+    spawnLandscape();
+  } else {
+    // 2 portraits adjacents horizontalement
+    const candidates=[];
+    for (let c=0;c<cols-1;c++)
+      for (let r=0;r<rows-1;r++)
+        if (portraitFree(c,r) && portraitFree(c+1,r)) candidates.push([c,r]);
+    if (!candidates.length) { spawnPortrait(); return; }
+    const [c,r]=shuffled(candidates)[0];
+    // Place portraits with GAP_X between them (not the full STEP_X)
+    const pos1=cellPx(c,r);
+    const mk=(xPos)=>{
+      const el=makeEl((()=>{ const s=heroSrcs.filter(Boolean); return s[Math.floor(Math.random()*s.length)]; })(),randomWarm(),true);
+      el.style.left=xPos+'px'; el.style.top=pos1.y+'px';
+      return el;
+    };
+    const x1=pos1.x, x2=pos1.x + P_W + GAP_X;
+    const el1=mk(x1), el2=mk(x2);
+    const ks1=[key(c,r),key(c,r+1)], ks2=[key(c+1,r),key(c+1,r+1)];
+    occupy(ks1); occupy(ks2);
+    const e1={el:el1,cells:ks1,vertical:true}; active.push(e1);
+    const e2={el:el2,cells:ks2,vertical:true}; active.push(e2);
+    const delay=400+Math.random()*300;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>e1.el.classList.add('on')));
+    setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>e2.el.classList.add('on'))),delay);
+    scheduleRemoval([e1,e2],4000+Math.random()*3000);
+  }
+}
+
+function tick() {
+  if (active.length >= 2) return;
+  if (active.length === 999) { // disabled
+    if (Math.random() > 0.12) return;
+    const nV = active.filter(e=>e.vertical).length;
+    if (nV < active.length - nV) spawnPortrait();
+    else spawnLandscape();
+    return;
+  }
+  const roll = Math.random();
+  if      (roll < 0.40) spawnDuo();
+  else if (roll < 0.60) spawnPortrait();
+  else                  spawnLandscape();
+}
+
+// Debug boot
+console.log('Hero JS loaded');
+console.log('heroSrcs:', heroSrcs.length);
+console.log('canvas:', document.getElementById('hero-canvas'));
+
+[300,1200,2400].forEach(d=>setTimeout(() => {
+  console.log('tick at', d, 'active:', active.length, 'dims:', gridDims());
+  tick();
+}, d));
+setInterval(tick, 2000);
+
+// ── ENTER SITE ──
+document.documentElement.classList.add('locked');
+function enterSite() {
+  document.documentElement.classList.remove('locked');
+  document.documentElement.classList.add('unlocked');
+  active.forEach(e=>e.el.classList.remove('on'));
+  document.getElementById('nav-name').classList.add('show');
+  document.getElementById('nav-links').classList.add('show');
+  document.getElementById('lang-btn').classList.add('show');
+  setTimeout(()=>document.getElementById('performances').scrollIntoView({behavior:'smooth'}),500);
+}
+
+// ── LIGHTBOX ──
+const lb=document.getElementById('lb');
+const lbMedia=document.getElementById('lb-media');
+const lbTitle=document.getElementById('lb-title'),lbDesc=document.getElementById('lb-desc');
+const lbClose=document.getElementById('lb-close');
+function openLB(src,title,desc){
+  lbTitle.textContent=title; lbDesc.textContent=desc;
+  lbMedia.innerHTML='';
+  if(src){
+    const iframe=document.createElement('iframe');
+    iframe.src=src;
+    iframe.style.cssText='width:100%;aspect-ratio:16/9;border:none;display:block;';
+    iframe.allow='autoplay; fullscreen; picture-in-picture';
+    lbMedia.appendChild(iframe);
+  }
+  lb.classList.add('open'); document.body.style.overflow='hidden';
+}
+function closeLB(){
+  lb.classList.remove('open');
+  lbMedia.innerHTML='';
+  document.body.style.overflow='';
+}
+lbClose.addEventListener('click',closeLB);
+lb.addEventListener('click',e=>{if(e.target===lb)closeLB();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLB();});
+
+document.querySelectorAll('.card').forEach(card=>{
+  card.addEventListener('click',()=>openLB(card.dataset.src||'',card.dataset.title||'',card.dataset.desc||''));
+  const vid=card.querySelector('video'),src=card.dataset.src;
+  if(vid&&src){
+    card.addEventListener('mouseenter',()=>{vid.src=src;vid.play().catch(()=>{});card.classList.add('playing');});
+    card.addEventListener('mouseleave',()=>{vid.pause();vid.src='';card.classList.remove('playing');});
+  }
+});
+
+let lang='fr';
+const langBtnEl=document.getElementById('lang-btn');
+langBtnEl.addEventListener('click',()=>{
+  lang=lang==='fr'?'en':'fr';
+  langBtnEl.textContent=lang==='fr'?'EN':'FR';
+  document.querySelectorAll('[data-fr]').forEach(el=>{
+    const val=lang==='fr'?el.dataset.fr:el.dataset.en;
+    if(val!==undefined)el.innerHTML=val;
+  });
+});
+
+window.addEventListener('scroll',()=>{
+  const past=window.scrollY>window.innerHeight*0.65;
+  document.getEl
+  document.getElementById('nav-name').classList.toggle('show', past);
+  document.getElementById('nav-links').classList.toggle('show', past);
+  langBtnEl.classList.toggle('show', past);
+},{passive:true});
+
+const io=new IntersectionObserver((entries)=>{
+  entries.forEach((e,i)=>{
+    if(e.isIntersecting){setTimeout(()=>e.target.classList.add('in'),i*55);io.unobserve(e.target);}
+  });
+},{threshold:0.08});
+document.querySelectorAll('.fi').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
